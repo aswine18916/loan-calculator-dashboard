@@ -1,12 +1,3 @@
-"""
-Loan EMI & Interest Comparison Dashboard
-A production-quality, enterprise-grade Streamlit application.
-
-Author: Your Name
-Copyright (c) 2026 Your Name. All rights reserved.
-Version: 1.0.4
-"""
-
 import io
 import pandas as pd
 import streamlit as st
@@ -14,9 +5,6 @@ import streamlit as st
 from finance import generate_scenarios, generate_amortization
 from visualizer import create_charts
 
-# ==========================================
-# PAGE CONFIGURATION & THEME STYLING
-# ==========================================
 st.set_page_config(
     page_title="Loan EMI Comparison Dashboard",
     page_icon="🏦",
@@ -84,7 +72,7 @@ st.markdown(
 
 
 def main():
-    st.markdown("<h1> 🏦 Loan EMI & Interest Comparison Dashboard</h1>", unsafe_allow_html=True)
+    st.markdown("<h1>🏦 Loan EMI Comparison Dashboard</h1>", unsafe_allow_html=True)
     st.markdown(
         "<p style='font-size: 1.1rem; color: #64748B; margin-bottom: 2rem;'>"
         '<em>"Compare multiple loan scenarios before making your financial decision."</em>'
@@ -92,28 +80,29 @@ def main():
         unsafe_allow_html=True,
     )
 
-    # ------------------------------------------
-    # SIDEBAR INPUTS
-    # ------------------------------------------
     st.sidebar.header("⚙️ Loan Configuration")
 
     with st.sidebar.expander("💰 Loan Details", expanded=True):
-        principal_input = st.text_input(
-            "Principal Amount (₹)", value="", placeholder="e.g., 3000000"
-        )
+        principal_input = st.text_input("Principal Amount (₹)", value="", placeholder="e.g., 3000000")
 
     with st.sidebar.expander("📈 Interest Rates (%)", expanded=True):
-        rates_input = st.text_input(
-            "Enter rates separated by commas", value="", placeholder="e.g., 8.5, 9, 9.5, 10",
-        )
+        rates_input = st.text_input("Enter rates separated by commas", value="", placeholder="e.g., 8.5, 9, 9.5, 10")
 
     with st.sidebar.expander("⏳ Loan Tenure (Years)", expanded=True):
-        tenures_input = st.text_input(
-            "Enter tenures separated by commas", value="", placeholder="e.g., 15, 20, 25, 30",
-        )
+        tenures_input = st.text_input("Enter tenures separated by commas", value="", placeholder="e.g., 15, 20, 25, 30")
 
-    st.sidebar.button("🚀 Generate Comparison", type="primary", use_container_width=True)
+    generate_btn = st.sidebar.button("🚀 Generate Comparison", type="primary", use_container_width=True)
 
+    # Footer in sidebar
+    st.sidebar.markdown("---")
+    st.sidebar.markdown(
+        "<div style='text-align: center; color: #64748B; font-size: 0.85rem;'>"
+        "Built with ❤️<br>© 2026 All Rights Reserved"
+        "</div>",
+        unsafe_allow_html=True
+    )
+
+    # Parse inputs
     try:
         principal = float(principal_input.strip().replace(",", "")) if principal_input.strip() else 0.0
     except ValueError:
@@ -131,34 +120,33 @@ def main():
     except ValueError:
         tenures = []
 
-    if principal <= 0 or not rates or not tenures:
+    # If the generate button is clicked, compute and store the results in session state
+    if generate_btn:
+        if principal <= 0 or not rates or not tenures:
+            st.sidebar.error("⚠️ Please provide valid positive values for all fields.")
+        else:
+            df_scenarios = generate_scenarios(principal, rates, tenures)
+            if not df_scenarios.empty:
+                st.session_state["df_scenarios"] = df_scenarios
+                st.session_state["principal"] = principal
+            else:
+                st.sidebar.warning("⚠️ No scenarios could be generated.")
+
+    # Check if we have saved results in session state to display
+    if "df_scenarios" not in st.session_state:
         st.info(
-            "👈 Please enter the **Principal Amount**, **Interest Rates**, and **Loan Tenures** in the sidebar to generate comparisons.")
-
-        # Copyright footer in sidebar
-        st.sidebar.markdown("---")
-        st.sidebar.markdown(
-            "<div style='text-align: center; color: #64748B; font-size: 0.85rem;'>"
-            "Built with ❤️ by <b>Your Name</b><br>© 2026 All Rights Reserved"
-            "</div>",
-            unsafe_allow_html=True
-        )
+            "👈 Please enter your loan criteria in the sidebar and click **Generate Comparison** to view the reports.")
         return
 
-    df_scenarios = generate_scenarios(principal, rates, tenures)
+    df_scenarios = st.session_state["df_scenarios"]
+    principal = st.session_state["principal"]
 
-    if df_scenarios.empty:
-        st.warning("⚠️ Please provide valid numeric values for principal, interest rates, and tenures.")
-        return
-
-    # ------------------------------------------
-    # KPI CARDS
-    # ------------------------------------------
+    # Render Reports
     st.markdown("### 📊 Executive Summary & KPIs")
 
     total_scenarios = len(df_scenarios)
-    cheapest_row = df_scenarios.loc[df_scenarios["Total Interest"].idxmin()]
-    highest_interest_row = df_scenarios.loc[df_scenarios["Total Interest"].idxmax()]
+    cheapest_row = df_scenarios.iloc[0]
+    highest_interest_row = df_scenarios.iloc[-1]
     lowest_emi_row = df_scenarios.loc[df_scenarios["Monthly EMI"].idxmin()]
     potential_savings = highest_interest_row["Total Interest"] - cheapest_row["Total Interest"]
 
@@ -181,9 +169,6 @@ def main():
 
     st.markdown("---")
 
-    # ------------------------------------------
-    # SCENARIO ANALYSIS PANEL
-    # ------------------------------------------
     st.markdown("### 💡 Automated Scenario Analysis & Insights")
 
     col_insight1, col_insight2 = st.columns(2)
@@ -236,9 +221,6 @@ def main():
 
     st.markdown("---")
 
-    # ------------------------------------------
-    # RESULTS DATAFRAME
-    # ------------------------------------------
     st.markdown("### 📋 Detailed Comparison Matrix")
 
     display_df = df_scenarios.copy()
@@ -252,9 +234,6 @@ def main():
 
     st.dataframe(display_df, use_container_width=True, height=350, hide_index=True)
 
-    # ------------------------------------------
-    # VISUALISATIONS SECTION
-    # ------------------------------------------
     st.markdown("---")
     st.markdown("### 📈 Executive Visualisations & Analytics")
 
@@ -296,9 +275,6 @@ def main():
         with col_c8:
             st.plotly_chart(charts["scatter"], use_container_width=True)
 
-    # ------------------------------------------
-    # EMI AMORTISATION SCHEDULE
-    # ------------------------------------------
     st.markdown("---")
     st.markdown("### 📅 EMI Amortisation Schedule")
 
@@ -316,9 +292,6 @@ def main():
 
     st.dataframe(display_amort, use_container_width=True, height=300, hide_index=True)
 
-    # ------------------------------------------
-    # EXPORT OPTIONS
-    # ------------------------------------------
     st.markdown("---")
     st.markdown("### 📥 Export Reports & Data")
 
@@ -352,15 +325,6 @@ def main():
             file_name=f"amortisation_schedule_{selected_scenario_name}.csv",
             mime="text/csv", use_container_width=True,
         )
-
-    # Copyright footer in sidebar
-    st.sidebar.markdown("---")
-    st.sidebar.markdown(
-        "<div style='text-align: center; color: #64748B; font-size: 0.85rem;'>"
-        "Built with ❤️ by <b>Your Name</b><br>© 2026 All Rights Reserved"
-        "</div>",
-        unsafe_allow_html=True
-    )
 
 
 if __name__ == "__main__":
