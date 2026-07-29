@@ -31,3 +31,4 @@ Built with **Python**, **Streamlit**, **Pandas**, and **Plotly**.
 2. **Install the required packages** using your terminal:
    ```bash
    pip install -r requirements.txt
+   streamlit run app.py
