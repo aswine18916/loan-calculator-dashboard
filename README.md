@@ -32,3 +32,12 @@ Built with **Python**, **Streamlit**, **Pandas**, and **Plotly**.
    ```bash
    pip install -r requirements.txt
    streamlit run app.py
+   
+
+## License
+
+Copyright © 2026 Aswin Edavalath. All rights reserved.
+
+This project is proprietary software. The source code may not be
+copied, modified, distributed, or commercially reused without
+prior written permission.
